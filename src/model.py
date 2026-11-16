@@ -84,6 +84,17 @@ class BrainAutoencoder(nn.Module):
         self.out_conv = nn.Conv2d(16, in_channels, kernel_size=1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if (
+            x.ndim != 4
+            or x.shape[2] != self.input_size
+            or x.shape[3] != self.input_size
+        ):
+            raise ValueError(
+                f"expected (B, C, {self.input_size}, {self.input_size}) input, "
+                f"got shape {tuple(x.shape)} — resample slices to "
+                f"{self.input_size}x{self.input_size} or build the model "
+                "with the matching input_size"
+            )
         batch = x.shape[0]
         x = self.pool1(self.enc1(x))
         x = self.pool2(self.enc2(x))

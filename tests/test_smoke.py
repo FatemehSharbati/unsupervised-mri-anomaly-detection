@@ -93,6 +93,23 @@ def test_brain_autoencoder_input_size_validation():
     BrainAutoencoder(input_size=64)  # must not raise
 
 
+def test_forward_rejects_mismatched_slice_size():
+    # A 64-model fed 32x32 (or non-square) slices used to silently return
+    # 64x64 reconstructions, surfacing only later as a cryptic broadcast
+    # error in the error map / loss. It must fail loudly at the source.
+    model = BrainAutoencoder(input_size=64)
+    for bad_shape in ((2, 1, 32, 32), (2, 1, 64, 32), (2, 1, 128, 128)):
+        try:
+            model(torch.randn(*bad_shape))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(
+                f"input shape {bad_shape} must raise ValueError for a 64-model"
+            )
+    assert model(torch.randn(2, 1, 64, 64)).shape == (2, 1, 64, 64)
+
+
 def test_nifti_dataset(tmp_path: Path):
     rng = np.random.default_rng(0)
     vol = rng.normal(size=(32, 32, 10)).astype(np.float32)
