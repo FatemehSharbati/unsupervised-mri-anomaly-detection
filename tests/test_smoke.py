@@ -205,6 +205,22 @@ def test_add_synthetic_blob_rejects_oversized_radius():
         )
 
 
+def test_add_synthetic_blob_rejects_nonpositive_intensity():
+    # A negative intensity silently darkened the slice instead of adding
+    # the bright disk the docstring promises, and intensity 0 was a no-op
+    # blob. Both must fail loudly.
+    rng = np.random.default_rng(0)
+    clean = np.zeros((1, 32, 32), dtype=np.float32)
+    for bad in (0.0, -3.0):
+        try:
+            add_synthetic_blob(clean, rng, radius=6, intensity=bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"intensity {bad} must raise ValueError")
+    add_synthetic_blob(clean, rng, radius=6, intensity=3.0)  # must not raise
+
+
 if __name__ == "__main__":
     test_forward()
     test_error_map()

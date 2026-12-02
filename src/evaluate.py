@@ -44,6 +44,10 @@ def add_synthetic_blob(slice_chw: np.ndarray, rng: np.random.Generator,
     """Add a small bright disk to a (1, H, W) slice (demo purposes only)."""
     corrupted = slice_chw.copy()
     height, width = corrupted.shape[1], corrupted.shape[2]
+    if intensity <= 0:
+        raise ValueError(
+            f"blob intensity must be positive, got {intensity}"
+        )
     if radius < 1 or 2 * radius >= min(height, width):
         raise ValueError(
             f"blob radius {radius} must be >= 1 and fit inside a "
