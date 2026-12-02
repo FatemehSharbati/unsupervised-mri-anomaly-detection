@@ -40,8 +40,8 @@ class BrainAutoencoder(nn.Module):
     Args:
         in_channels: input channels (1 for grayscale MRI).
         bottleneck_dim: size of the dense bottleneck (default 128).
-        input_size: spatial size of square input slices; must be divisible
-            by 8 (three 2x2 pooling steps).
+        input_size: spatial size of square input slices; must be a
+            positive multiple of 8 (three 2x2 pooling steps).
     """
 
     def __init__(
@@ -51,8 +51,16 @@ class BrainAutoencoder(nn.Module):
         input_size: int = 64,
     ):
         super().__init__()
-        if input_size % 8 != 0:
-            raise ValueError("input_size must be divisible by 8")
+        if in_channels < 1:
+            raise ValueError(f"in_channels must be >= 1, got {in_channels}")
+        if bottleneck_dim < 1:
+            raise ValueError(
+                f"bottleneck_dim must be >= 1, got {bottleneck_dim}"
+            )
+        if input_size <= 0 or input_size % 8 != 0:
+            raise ValueError(
+                f"input_size must be a positive multiple of 8, got {input_size}"
+            )
         self.input_size = input_size
         feat = input_size // 8  # spatial extent after three pooling steps
 

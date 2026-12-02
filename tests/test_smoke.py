@@ -93,6 +93,29 @@ def test_brain_autoencoder_input_size_validation():
     BrainAutoencoder(input_size=64)  # must not raise
 
 
+def test_brain_autoencoder_rejects_invalid_constructor_args():
+    # in_channels=0 used to surface only later as a cryptic RuntimeError
+    # inside Conv2d; bottleneck_dim=0 silently built a model whose
+    # bottleneck is empty (zero-element tensors) and can never learn;
+    # input_size=-8 passed the divisibility check and failed later with a
+    # confusing message about -8x-8 inputs. All must fail loudly here.
+    for kwargs in (
+        {"in_channels": 0},
+        {"in_channels": -1},
+        {"bottleneck_dim": 0},
+        {"bottleneck_dim": -4},
+        {"input_size": -8},
+        {"input_size": 0},
+    ):
+        try:
+            BrainAutoencoder(**kwargs)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{kwargs} must raise ValueError")
+    BrainAutoencoder()  # defaults must still construct
+
+
 def test_forward_rejects_mismatched_slice_size():
     # A 64-model fed 32x32 (or non-square) slices used to silently return
     # 64x64 reconstructions, surfacing only later as a cryptic broadcast
