@@ -125,7 +125,24 @@ def reconstruction_error_map(x: torch.Tensor, x_hat: torch.Tensor) -> torch.Tens
     Returns:
         Error map of shape (B, 1, H, W). Higher values mark regions the
         autoencoder failed to reconstruct, i.e. candidate anomalies.
+
+    Raises:
+        ValueError: if either input is not 4D or their shapes differ.
+            Without this check PyTorch broadcasting would silently
+            compare, say, a batch of slices against a single
+            reconstruction and return plausible-looking but wrong
+            anomaly scores.
     """
+    if x.ndim != 4 or x_hat.ndim != 4:
+        raise ValueError(
+            f"expected (B, C, H, W) inputs, got shapes "
+            f"{tuple(x.shape)} and {tuple(x_hat.shape)}"
+        )
+    if x.shape != x_hat.shape:
+        raise ValueError(
+            f"x and x_hat must have the same shape, got "
+            f"{tuple(x.shape)} and {tuple(x_hat.shape)}"
+        )
     return ((x - x_hat) ** 2).mean(dim=1, keepdim=True)
 
 

@@ -38,6 +38,31 @@ def test_error_map():
     assert float(scores.max()) == 0.0
 
 
+def test_error_map_rejects_mismatched_shapes():
+    # Broadcasting used to silently compare a batch of slices against a
+    # single reconstruction (or a 3-channel input against a 1-channel
+    # one), yielding plausible-looking but wrong anomaly scores, and a
+    # 3D input returned a malformed (B, 1, W) map. All must fail loudly.
+    bad_pairs = (
+        (torch.randn(4, 1, 8, 8), torch.randn(1, 1, 8, 8)),   # batch
+        (torch.randn(2, 3, 8, 8), torch.randn(2, 1, 8, 8)),   # channels
+        (torch.randn(2, 1, 8, 8), torch.randn(2, 1, 8, 16)),  # width
+        (torch.randn(2, 8, 8), torch.randn(2, 8, 8)),         # not 4D
+    )
+    for x, x_hat in bad_pairs:
+        try:
+            reconstruction_error_map(x, x_hat)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(
+                f"shapes {tuple(x.shape)} vs {tuple(x_hat.shape)} "
+                "must raise ValueError"
+            )
+    x = torch.randn(2, 1, 8, 8)
+    assert reconstruction_error_map(x, x).shape == (2, 1, 8, 8)
+
+
 def test_train_step():
     model = BrainAutoencoder(input_size=64)
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
