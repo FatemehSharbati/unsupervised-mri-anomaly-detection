@@ -206,6 +206,24 @@ def test_nifti_dataset_rejects_bad_axis(tmp_path: Path):
     assert len(ds) == 8
 
 
+def test_nifti_dataset_rejects_nonfinite_voxels(tmp_path: Path):
+    # One NaN/Inf voxel used to poison the per-volume mean/std, turning
+    # every slice (and then the training loss) NaN with no error at all.
+    # It must fail loudly at load time instead.
+    rng = np.random.default_rng(0)
+    for name, bad in (("nan", np.nan), ("inf", np.inf)):
+        vol = rng.normal(size=(16, 16, 8)).astype(np.float32)
+        vol[0, 0, 0] = bad
+        path = tmp_path / f"vol_{name}.nii.gz"
+        nib.save(nib.Nifti1Image(vol, np.eye(4)), str(path))
+        try:
+            NiftiSliceDataset(str(path))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{name} voxel must raise ValueError")
+
+
 def test_add_synthetic_blob_stays_inside_slice():
     rng = np.random.default_rng(0)
     clean = np.zeros((1, 32, 32), dtype=np.float32)

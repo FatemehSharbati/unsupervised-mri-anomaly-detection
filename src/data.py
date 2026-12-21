@@ -27,6 +27,15 @@ class NiftiSliceDataset(Dataset):
             )
         if not -3 <= axis < 3:
             raise ValueError(f"axis must be in range [-3, 3), got {axis}")
+        if not np.isfinite(data).all():
+            # A single NaN/Inf voxel poisons the volume mean/std below,
+            # turning every slice NaN and training loss with it — silently.
+            # Fail at load time, where the bad file can still be named.
+            n_bad = int((~np.isfinite(data)).sum())
+            raise ValueError(
+                f"volume contains {n_bad} non-finite voxel(s) "
+                f"(NaN/Inf) in {nifti_path}; clean or mask them first"
+            )
         mean = float(data.mean())
         std = float(data.std())
         data = (data - mean) / (std + 1e-8)
