@@ -4,6 +4,7 @@ Run with:  python tests/test_smoke.py   (or: python -m pytest tests/)
 """
 
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 
@@ -244,6 +245,27 @@ def test_add_synthetic_blob_rejects_nonpositive_intensity():
         else:
             raise AssertionError(f"intensity {bad} must raise ValueError")
     add_synthetic_blob(clean, rng, radius=6, intensity=3.0)  # must not raise
+
+
+def test_quickstart_example_end_to_end(tmp_path: Path):
+    # The README quickstart runs examples/quickstart.py as a script, which
+    # used to die immediately with ModuleNotFoundError: No module named
+    # 'src' — the script's own directory (examples/) lands on sys.path,
+    # not the repo root, and the train/evaluate subprocess paths were
+    # relative to the caller's cwd. Run it as documented (from an
+    # unrelated cwd, on a tiny synthetic volume) and check the anomaly
+    # map lands.
+    rng = np.random.default_rng(0)
+    vol = rng.normal(size=(16, 16, 20)).astype(np.float32)
+    data = tmp_path / "healthy.nii.gz"
+    nib.save(nib.Nifti1Image(vol, np.eye(4)), str(data))
+    root = Path(__file__).resolve().parents[1]
+    r = subprocess.run(
+        [sys.executable, str(root / "examples" / "quickstart.py"), str(data)],
+        cwd=tmp_path, capture_output=True, text=True, timeout=300,
+    )
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "runs" / "quickstart" / "anomaly_map.png").exists()
 
 
 if __name__ == "__main__":
